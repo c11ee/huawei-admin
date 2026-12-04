@@ -22,7 +22,11 @@ import { useDrag } from "./utils/useDrag";
 import { useSelection } from "./utils/useSelection";
 import { useContextMenu } from "./utils/useContextMenu";
 import { useUpload } from "./utils/useUpload";
-import { getFileUrl, getName } from "@/utils/attachment/common";
+import {
+  getFileIconStyle,
+  getName,
+  isImageFile
+} from "@/utils/attachment/common";
 
 defineOptions({ name: "Attachment" });
 
@@ -341,11 +345,13 @@ watch(
                     </div>
 
                     <el-image
-                      :src="getFileUrl(item)"
+                      v-if="isImageFile(item)"
+                      :src="item.file_url"
                       :class="'w-full h-full'"
                       fit="contain"
                       lazy
                     />
+                    <div v-else :style="getFileIconStyle(item)" />
                     <div
                       v-if="params.folder_id !== -1 && item.type === 'file'"
                       class="linear-gradient z-1 absolute top-0 right-0 left-0 bottom-0 group-hover:opacity-100 opacity-0 transition-all duration-300"

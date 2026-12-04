@@ -56,11 +56,13 @@
                 class="relative h-24 w-full flex items-center justify-center overflow-hidden rounded bg-gray-100"
               >
                 <el-image
-                  :src="getFileUrl(item)"
+                  v-if="isImageFile(item)"
+                  :src="item.file_url"
                   class="h-full w-full"
                   fit="contain"
                   lazy
                 />
+                <div v-else :style="getFileIconStyle(item)" />
                 <!-- 悬停操作：放大 / 删除（两者都不可见时不展示遮罩） -->
                 <div
                   v-if="hasHoverActions(item)"
@@ -122,8 +124,9 @@ import { useDeleteAttachment } from "@/utils/attachment/useDeleteAttachment";
 import { useNewFolderDialog } from "@/utils/attachment/useNewFolderDialog";
 import {
   createRootFolderNode,
-  getFileUrl,
+  getFileIconStyle,
   getName,
+  isImageFile,
   isImageUrl
 } from "@/utils/attachment/common";
 import { hasPerms } from "@/utils/auth";

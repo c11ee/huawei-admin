@@ -101,7 +101,7 @@ export const useFetch = ({
   };
 
   const handleSearch = () => {
-    if (originalFileList.value.length === 0) {
+    if (originalFileList.value.length === 0 || !params.keyword.trim()) {
       fetchData();
       return;
     }
