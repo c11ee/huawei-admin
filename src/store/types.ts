@@ -42,6 +42,8 @@ export type userType = {
   username?: string;
   nickname?: string;
   userInfo?: UserInfo;
+  /** 登录端：system=系统后台 shop=商家后台 */
+  loginEnd?: "system" | "shop";
   /** 按钮级别权限 */
   permissions?: Array<string>;
   isRemembered?: boolean;

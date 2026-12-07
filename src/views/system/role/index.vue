@@ -320,6 +320,7 @@ const getAllTreeIds = (nodes: Permission[]): number[] => {
   return ids;
 };
 
+/** 获取权限树：后端按当前登录用户所属归属端返回 */
 const fetchPermissions = async () => {
   permissionLoading.value = true;
   try {
@@ -474,15 +475,17 @@ const handlePermission = async (row: Role) => {
 
   await nextTick();
 
+  // 补齐祖先节点，保证树形勾选链路完整
   const keysToCheck = new Set(row.permission_ids);
   const collectAncestors = (id: number) => {
     const pid = parentMap.get(id);
-    if (pid !== undefined) {
+    if (pid !== undefined && !keysToCheck.has(pid)) {
       keysToCheck.add(pid);
       collectAncestors(pid);
     }
   };
-  row.permission_ids.forEach(pid => collectAncestors(pid));
+  row.permission_ids.forEach(id => collectAncestors(id));
+
   treeRef.value!.setCheckedKeys([...keysToCheck]);
 };
 

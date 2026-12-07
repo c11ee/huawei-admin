@@ -32,7 +32,8 @@ const ruleFormRef = ref<FormInstance>();
 const { initStorage } = useLayout();
 initStorage();
 
-const { loginByUsername, getUserInfo } = useUserStoreHook();
+const { loginByUsername, loginByShopUsername, getUserInfo, SET_LOGIN_END } =
+  useUserStoreHook();
 
 const { dataTheme, overallStyle, dataThemeChange } = useDataThemeChange();
 dataThemeChange(overallStyle.value);
@@ -40,7 +41,9 @@ const { title } = useNav();
 
 const ruleForm = reactive({
   username: "admin",
-  password: "admin"
+  password: "admin",
+  /** 登录端：system=系统后台 shop=商家后台 */
+  loginEnd: "system" as "system" | "shop"
 });
 
 const onLogin = async (formEl: FormInstance | undefined) => {
@@ -48,7 +51,14 @@ const onLogin = async (formEl: FormInstance | undefined) => {
   await formEl.validate(valid => {
     if (valid) {
       loading.value = true;
-      loginByUsername({
+      const isShop = ruleForm.loginEnd === "shop";
+      // 两个登录接口分开，商家端走 shop/login
+      const login = isShop ? loginByShopUsername : loginByUsername;
+
+      // 记录登录端，后续接口据此路由到系统端/商家端
+      SET_LOGIN_END(isShop ? "shop" : "system");
+
+      login({
         username: ruleForm.username,
         password: ruleForm.password,
         env: "web"
@@ -118,6 +128,15 @@ useEventListener(document, "keydown", ({ code }) => {
             :rules="loginRules"
             size="large"
           >
+            <Motion :delay="80">
+              <el-form-item prop="loginEnd">
+                <el-radio-group v-model="ruleForm.loginEnd">
+                  <el-radio-button value="system">系统后台</el-radio-button>
+                  <el-radio-button value="shop">商家后台</el-radio-button>
+                </el-radio-group>
+              </el-form-item>
+            </Motion>
+
             <Motion :delay="100">
               <el-form-item
                 :rules="[

@@ -22,6 +22,8 @@ export type User = {
   status: 0 | 1;
   role_ids: string;
   role_names: string;
+  /** 归属端：system=系统后台 shop=商家后台 */
+  user_type: "system" | "shop";
   password?: string;
 } & Timestamped;
 

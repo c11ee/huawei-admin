@@ -126,8 +126,9 @@ defineOptions({
   name: "ShopApply"
 });
 
-/** 分页签：name 与接口 status 一一对应 */
+/** 分页签：name 与接口 status 一一对应, all 表示全部状态 */
 const statusTabs = [
+  { name: "all", label: "全部" },
   { name: "0", label: "待审核" },
   { name: "1", label: "审核通过" },
   { name: "2", label: "审核驳回" },
@@ -136,7 +137,7 @@ const statusTabs = [
 
 const loading = ref(false);
 const shopApplyList = ref<ShopApply[]>([]);
-const activeTab = ref("0");
+const activeTab = ref("all");
 const tableRef = ref();
 const detailRef = ref();
 
@@ -184,15 +185,20 @@ const columnsConfig = ref<Column[]>([
     width: 180
   },
   {
+    field: "updated_at",
+    title: "更新时间",
+    width: 180
+  },
+  {
+    field: "audited_at",
+    title: "审核时间",
+    width: 180
+  },
+  {
     field: "auditor",
     title: "审核人",
     width: 130,
     slots: { default: "auditor-default" }
-  },
-  {
-    field: "updated_at",
-    title: "更新时间",
-    width: 180
   },
   {
     field: "operation",
@@ -210,7 +216,10 @@ const fetchShopApplies = async () => {
     const res = await getShopApplies({
       page: listParams.value.page,
       limit: listParams.value.limit,
-      status: Number(activeTab.value) as ShopApplyStatus,
+      status:
+        activeTab.value === "all"
+          ? undefined
+          : (Number(activeTab.value) as ShopApplyStatus),
       keyword: listParams.value.keyword.trim() || undefined
     });
     if (res.code === 200) {

@@ -3,9 +3,16 @@ import { formatToken } from "@/utils/auth";
 import type { UserPermission, TokenResult, UserInfo, User } from "./types/user";
 export * from "./types/user";
 
-/** 登录 */
+/** 登录（系统后台） */
 export const getLogin = (data?: object) => {
   return http.request<ApiResponse<TokenResult>>("post", "/v1/login", { data });
+};
+
+/** 登录（商家后台，与系统后台分开） */
+export const getShopLogin = (data?: object) => {
+  return http.request<ApiResponse<TokenResult>>("post", "/v1/shop/login", {
+    data
+  });
 };
 
 /** 刷新`token`（`Authorization` 中携带 `refresh_token`） */
@@ -27,6 +34,19 @@ export const getUserPermissions = () => {
   return http.request<ApiResponse<UserPermission>>(
     "get",
     "/v1/user/permissions"
+  );
+};
+
+/** 用户信息（商家后台） */
+export const getShopUserInfo = () => {
+  return http.request<ApiResponse<UserInfo>>("get", "/v1/shop/user-info");
+};
+
+/** 用户权限（商家后台） */
+export const getShopUserPermissions = () => {
+  return http.request<ApiResponse<UserPermission>>(
+    "get",
+    "/v1/shop/permissions"
   );
 };
 

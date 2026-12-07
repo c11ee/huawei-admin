@@ -4,6 +4,9 @@ import { Timestamped } from "./types/common";
 /** 权限类型：1=菜单/目录  2=按钮/权限点 */
 export type PermissionType = 1 | 2;
 
+/** 归属端：0=系统权限  1=店铺权限 */
+export type PermissionEnd = 0 | 1;
+
 /** 权限项数据结构 */
 export type Permission = {
   id: number;
@@ -13,13 +16,17 @@ export type Permission = {
   icon: string;
   /** 1=菜单/目录  2=按钮/权限点 */
   type: PermissionType;
+  /** 归属端 0=系统权限 1=店铺权限 */
+  permission_type: PermissionEnd;
+  /** Spatie guard_name，system=sanctum shop=shop */
+  guard_name: string;
   sort: number;
   remark: string;
   parent_id: number;
   children: Permission[];
 } & Timestamped;
 
-/** 获取权限列表 */
+/** 获取权限列表：后端按当前登录用户所属归属端返回 */
 export const getPermissions = () => {
   return http.request<ApiResponse<Permission[]>>("get", "/v1/permissions");
 };

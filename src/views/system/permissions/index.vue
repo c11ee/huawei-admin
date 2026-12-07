@@ -6,6 +6,7 @@
           <span class="text-lg font-bold">权限列表</span>
           <div class="flex items-center">
             <el-button
+              v-if="!isShopEnd"
               v-perms="['permissions.store']"
               type="primary"
               :icon="Plus"
@@ -50,41 +51,44 @@
               </div>
             </template>
 
-            <!-- 操作列自定义渲染 -->
+            <!-- 操作列自定义渲染：店铺权限由路由同步生成，只读 -->
             <template #operation-default="{ row }">
               <div class="operation-actions inline-flex items-center">
-                <el-button
-                  v-perms="['permissions.store']"
-                  link
-                  type="primary"
-                  @click="handleAdd(row)"
-                >
-                  添加
-                </el-button>
+                <template v-if="!isShopEnd">
+                  <el-button
+                    v-perms="['permissions.store']"
+                    link
+                    type="primary"
+                    @click="handleAdd(row)"
+                  >
+                    添加
+                  </el-button>
 
-                <el-divider direction="vertical" />
+                  <el-divider direction="vertical" />
 
-                <el-button
-                  v-perms="['permissions.update']"
-                  link
-                  type="primary"
-                  @click="handleEdit(row)"
-                >
-                  编辑
-                </el-button>
+                  <el-button
+                    v-perms="['permissions.update']"
+                    link
+                    type="primary"
+                    @click="handleEdit(row)"
+                  >
+                    编辑
+                  </el-button>
 
-                <el-divider direction="vertical" />
+                  <el-divider direction="vertical" />
 
-                <el-button
-                  v-perms="['permissions.destroy']"
-                  link
-                  type="danger"
-                  data-proxy-popover
-                  data-popover-title="确定删除此权限吗？"
-                  :data-row-data="JSON.stringify({ id: row.id })"
-                >
-                  删除
-                </el-button>
+                  <el-button
+                    v-perms="['permissions.destroy']"
+                    link
+                    type="danger"
+                    data-proxy-popover
+                    data-popover-title="确定删除此权限吗？"
+                    :data-row-data="JSON.stringify({ id: row.id })"
+                  >
+                    删除
+                  </el-button>
+                </template>
+                <span v-else class="text-xs text-rgba-600">只读</span>
               </div>
             </template>
           </XVirtualTable>
@@ -95,7 +99,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, h, nextTick } from "vue";
+import { ref, onMounted, h, nextTick, computed } from "vue";
 import { ElMessage } from "element-plus";
 import { Refresh, Plus } from "@element-plus/icons-vue";
 import {
@@ -110,6 +114,7 @@ import XPopperProxy from "@/components/XPopperProxy/index.vue";
 import { addDialog, closeDialog } from "@/components/ReDialog";
 import PermissionForm from "./PermissionForm.vue";
 import { initRouter } from "@/router/utils.js";
+import { useUserStoreHook } from "@/store/modules/user";
 
 defineOptions({
   name: "SystemPermissions"
@@ -118,6 +123,11 @@ defineOptions({
 const loading = ref(false);
 const permissionTree = ref<Permission[]>([]);
 const tableRef = ref();
+
+/** 店铺权限由路由同步命令生成，只读；系统权限可增删改 */
+const isShopEnd = computed(
+  () => useUserStoreHook().userInfo?.user_type === "shop"
+);
 
 /** 列配置 */
 const columnsConfig = ref<Column[]>([
@@ -152,6 +162,18 @@ const columnsConfig = ref<Column[]>([
     }
   },
   {
+    field: "permission_type",
+    title: "归属端",
+    width: 110,
+    params: {
+      localFilter: true,
+      filterConfig: {
+        0: "系统权限",
+        1: "店铺权限"
+      }
+    }
+  },
+  {
     field: "icon",
     title: "图标",
     width: 100,
@@ -180,7 +202,7 @@ const columnsConfig = ref<Column[]>([
   }
 ]);
 
-/** 获取权限列表 */
+/** 获取权限列表：后端按当前登录用户所属归属端返回 */
 const fetchPermissions = async () => {
   loading.value = true;
   try {

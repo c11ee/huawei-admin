@@ -28,7 +28,9 @@
         :rows="4"
         maxlength="255"
         show-word-limit
-        placeholder="请输入审核备注"
+        :placeholder="
+          formData.status === 2 ? '驳回时请填写审核备注' : '选填，审核通过时可留空'
+        "
       />
     </el-form-item>
   </el-form>
@@ -64,7 +66,17 @@ const formData = reactive({
 const rules: FormRules = {
   status: [{ required: true, message: "请选择审核结果", trigger: "change" }],
   audit_remark: [
-    { required: true, message: "请输入审核备注", trigger: "blur" },
+    {
+      // 仅驳回时必须填写审核备注，审核通过可留空
+      validator: (_rule, value, callback) => {
+        if (formData.status === 2 && !String(value ?? "").trim()) {
+          callback(new Error("驳回时请填写审核备注"));
+          return;
+        }
+        callback();
+      },
+      trigger: ["blur", "change"]
+    },
     { max: 255, message: "审核备注不能超过255个字符", trigger: "blur" }
   ]
 };
