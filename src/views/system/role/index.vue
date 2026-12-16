@@ -324,7 +324,7 @@ const getAllTreeIds = (nodes: Permission[]): number[] => {
 const fetchPermissions = async () => {
   permissionLoading.value = true;
   try {
-    const res = await getPermissions();
+    const res = await getPermissions({ guard_name: "sanctum" });
     if (res.code === 200) {
       permissionTree.value = res.data;
       defaultExpandedKeys.value = getAllTreeIds(res.data);

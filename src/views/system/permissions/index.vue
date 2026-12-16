@@ -107,7 +107,8 @@ import {
   createPermission,
   updatePermission,
   deletePermission,
-  type Permission
+  type Permission,
+  type PermissionGuard
 } from "@/api/permission";
 import XVirtualTable from "@/components/XVirtualTable/index.vue";
 import XPopperProxy from "@/components/XPopperProxy/index.vue";
@@ -162,14 +163,14 @@ const columnsConfig = ref<Column[]>([
     }
   },
   {
-    field: "permission_type",
+    field: "guard_name",
     title: "归属端",
     width: 110,
     params: {
       localFilter: true,
       filterConfig: {
-        0: "系统权限",
-        1: "店铺权限"
+        sanctum: "系统权限",
+        shop: "店铺权限"
       }
     }
   },
@@ -233,6 +234,15 @@ const openPermissionDialog = (
   const isEdit = !!row;
   const title = isEdit ? "编辑权限" : "添加权限";
 
+  // 新增时默认归属端：子级继承父级，顶级跟随当前登录端
+  let defaultGuardName: PermissionGuard = isShopEnd.value ? "shop" : "sanctum";
+  if (row) {
+    defaultGuardName = row.guard_name;
+  } else if (defaultParentId) {
+    const parent = findNodeById(permissionTree.value, defaultParentId);
+    if (parent) defaultGuardName = parent.guard_name;
+  }
+
   addDialog({
     title,
     width: "700px",
@@ -243,6 +253,8 @@ const openPermissionDialog = (
         treeData: permissionTree.value,
         defaultParentId,
         row,
+        defaultGuardName,
+        lockGuardName: isShopEnd.value,
         ref: (el: any) => {
           if (el) {
             options.formComponent = el;

@@ -13,6 +13,13 @@
       </el-radio-group>
     </el-form-item>
 
+    <el-form-item label="归属端" prop="guard_name">
+      <el-radio-group v-model="formData.guard_name" :disabled="guardLocked">
+        <el-radio-button value="sanctum">系统权限</el-radio-button>
+        <el-radio-button value="shop">店铺权限</el-radio-button>
+      </el-radio-group>
+    </el-form-item>
+
     <el-form-item label="父级节点" prop="parent_id">
       <el-tree-select
         v-model="formData.parent_id"
@@ -97,9 +104,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed } from "vue";
+import { ref, reactive, computed, watch } from "vue";
 import type { FormInstance, FormRules } from "element-plus";
-import type { PermissionType, Permission } from "@/api/permission";
+import type {
+  PermissionType,
+  PermissionGuard,
+  Permission
+} from "@/api/permission";
 import { IconSelect } from "@/components/ReIcon";
 
 interface Props {
@@ -109,12 +120,18 @@ interface Props {
   defaultParentId?: number;
   /** 编辑时传入的当前行数据（有值则为编辑模式） */
   row?: Permission | null;
+  /** 新增时的默认归属端（编辑时以行数据为准） */
+  defaultGuardName?: PermissionGuard;
+  /** 是否锁定归属端（店铺端不可切换） */
+  lockGuardName?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   treeData: () => [],
   defaultParentId: undefined,
-  row: null
+  row: null,
+  defaultGuardName: "sanctum",
+  lockGuardName: false
 });
 
 const treeData = computed(() => [
@@ -125,6 +142,18 @@ const treeData = computed(() => [
   }
 ]);
 
+/** 在权限树中查找指定节点 */
+const findNode = (nodes: Permission[], id: number): Permission | null => {
+  for (const node of nodes) {
+    if (node.id === id) return node;
+    if (node.children?.length) {
+      const found = findNode(node.children, id);
+      if (found) return found;
+    }
+  }
+  return null;
+};
+
 const formRef = ref<FormInstance>();
 
 const formData = reactive({
@@ -132,12 +161,33 @@ const formData = reactive({
   name: props.row?.name ?? "",
   key: props.row?.key ?? "",
   type: (props.row?.type ?? 1) as PermissionType,
+  guard_name: (props.row?.guard_name ??
+    props.defaultGuardName) as PermissionGuard,
   path: props.row?.path ?? "",
   icon: props.row?.icon ?? "",
   sort: props.row?.sort ?? 0,
   remark: props.row?.remark ?? "",
   parent_id: props.row?.parent_id ?? props.defaultParentId
 });
+
+/** 当前选中的父级节点（根元素为 null） */
+const parentNode = computed(() => {
+  const parentId = formData.parent_id;
+  return parentId ? findNode(props.treeData, parentId) : null;
+});
+
+/** 父级是店铺权限时，子级归属端只能跟随；根元素不限制 */
+const guardLocked = computed(
+  () => props.lockGuardName || parentNode.value?.guard_name === "shop"
+);
+
+watch(
+  () => parentNode.value?.guard_name,
+  guardName => {
+    if (guardName === "shop") formData.guard_name = "shop";
+  },
+  { immediate: true }
+);
 
 const rules: FormRules = {
   name: [{ required: true, message: "请输入权限名称", trigger: "blur" }],
