@@ -62,7 +62,8 @@ const formData = reactive({
   name: props.row?.name ?? "",
   description: props.row?.description ?? "",
   status: (props.row?.status ?? 1) as RoleStatus,
-  permission_ids: props.row?.permission_ids ?? []
+  permission_ids: props.row?.permission_ids ?? [],
+  guard_name: "sanctum"
 });
 
 const rules: FormRules = {
