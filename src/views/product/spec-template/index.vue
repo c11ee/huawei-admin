@@ -201,6 +201,7 @@ import {
   type SpecTemplateStatus
 } from "@/api/specTemplate";
 import XVirtualTable from "@/components/XVirtualTable/index.vue";
+import { DEFAULT_PAGE_LIMIT } from "@/config/pagination";
 import XPopperProxy from "@/components/XPopperProxy/index.vue";
 import XOperatorCell from "@/components/XOperatorCell/index.vue";
 import { addDialog, closeDialog } from "@/components/ReDialog";
@@ -220,7 +221,7 @@ const loadingStatusMap = ref<Record<number, boolean>>({});
 /** 分页参数 */
 const listParams = ref({
   page: 1,
-  limit: 100,
+  limit: DEFAULT_PAGE_LIMIT,
   total: 0,
   keyword: ""
 });

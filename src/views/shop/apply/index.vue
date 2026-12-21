@@ -116,6 +116,7 @@ import {
   type ShopAuditStatus
 } from "@/api/shopApply";
 import XVirtualTable from "@/components/XVirtualTable/index.vue";
+import { DEFAULT_PAGE_LIMIT } from "@/config/pagination";
 import XOperatorCell from "@/components/XOperatorCell/index.vue";
 import { addDialog, closeDialog } from "@/components/ReDialog";
 import ShopApplyDetailView from "./ShopApplyDetail.vue";
@@ -144,7 +145,7 @@ const detailRef = ref();
 /** 分页参数 */
 const listParams = ref({
   page: 1,
-  limit: 20,
+  limit: DEFAULT_PAGE_LIMIT,
   total: 0,
   keyword: ""
 });

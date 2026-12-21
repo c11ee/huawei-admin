@@ -221,6 +221,8 @@ declare global {
       filterConfig?: Record<string, string>;
       /** 不拖动, 不改列宽, 不设置是否显示 */
       noSetColumn?: boolean;
+      /** 最后一列默认固定右侧，传 true 可取消固定 */
+      noFixed?: boolean;
     };
   };
 }

@@ -8,6 +8,7 @@ import { useFilter } from "./hooks/useFilter";
 import { TableColumnSetting } from "../TableColumnSetting";
 import { isUnDef } from "@pureadmin/utils";
 import { Filter } from "@element-plus/icons-vue";
+import { useWindowSize } from "@vueuse/core";
 import { usePagination } from "./hooks/usePagination";
 
 // ─── 1. 类型定义 ───────────────────────────────────────────────────────
@@ -50,11 +51,23 @@ const emit = defineEmits<{
   (e: "pagination-change", pagination: Props["pagination"]): void;
 }>();
 
+/** 窗口宽度：窄屏（<1280）不固定右侧末列，避免遮挡其他列；宽屏默认固定右侧 */
+const { width: windowWidth } = useWindowSize();
+const shouldFixRight = computed(() => windowWidth.value >= 1280);
+
+/** 表格尺寸跟随窗口宽度：小屏使用更紧凑的尺寸，显示更多内容 */
+const tableSize = computed<"mini" | "small" | "medium">(() => {
+  if (windowWidth.value < 768) return "mini";
+  if (windowWidth.value < 1280) return "small";
+  return "medium";
+});
+
 /**
  * 静态高性能 Grid 骨架配置
  */
 const gridOptions = computed<VxeGridProps>(() => ({
   id: props.rowKey,
+  size: tableSize.value,
   align: "center",
   border: true,
   height: "auto",
@@ -93,6 +106,7 @@ const {
   selectedRows,
   selectedCount
 } = useSelection(gridRef, emit);
+const vueSlots = useSlots();
 const {
   renderColumns,
   getColumns,
@@ -115,7 +129,10 @@ const {
   applyLocalFilter,
   resetLocalFilter
 } = useFilter(toRef(props, "data"), renderColumns, gridOptions);
-const { wrapRef, paginationBind } = usePagination(toRef(props, "pagination"));
+const { wrapRef, paginationBind } = usePagination(
+  toRef(props, "pagination"),
+  computed(() => Boolean(vueSlots["pager-left"]))
+);
 
 // ─── 3. 计算属性 ───────────────────────────────────────────────────────
 
@@ -134,9 +151,9 @@ const finalColumns = computed(() => {
         return String(row[column.field]) === String(value);
       };
     }
-    // B. 末尾列追加操作齿轮
+    // B. 末尾列追加操作齿轮；宽屏默认固定右侧，窄屏或 params.noFixed 时不固定
     if (props.showSettingHeader && index === renderColumns.value.length - 1) {
-      item.fixed = "right";
+      if (shouldFixRight.value && !item.params?.noFixed) item.fixed = "right";
       item.slots = { ...item.slots, header: "setting-header" };
     }
     // C. 展开行插槽
@@ -151,7 +168,6 @@ const finalColumns = computed(() => {
 /**
  * 透传外部业务插槽（排除内置的 expand-content）
  */
-const vueSlots = useSlots();
 const forwardSlots = computed(() =>
   Object.keys(vueSlots).filter(name => name !== "expand-content")
 );
@@ -240,7 +256,7 @@ defineExpose({
             <i
               class="vxe-table-icon-arrow-right"
               :class="{ rotate90: isAllExpanded }"
-            ></i>
+            />
           </span>
         </div>
       </template>
@@ -279,16 +295,20 @@ defineExpose({
         </div>
       </template>
 
-      <template #pager v-if="props.pagination">
-        <div class="flex justify-between mt-2" ref="wrapRef">
-          <slot name="pager-left">
-            <div></div>
-          </slot>
-          <el-pagination
-            v-bind="paginationBind"
-            @size-change="handleSizeChange"
-            @current-change="handleCurrentChange"
-          />
+      <template v-if="props.pagination" #pager>
+        <div ref="wrapRef" class="flex items-center justify-between gap-3 mt-2">
+          <div class="min-w-0 flex-1">
+            <slot name="pager-left">
+              <div />
+            </slot>
+          </div>
+          <div class="shrink-0">
+            <el-pagination
+              v-bind="paginationBind"
+              @size-change="handleSizeChange"
+              @current-change="handleCurrentChange"
+            />
+          </div>
         </div>
       </template>
     </vxe-grid>
@@ -318,8 +338,8 @@ defineExpose({
       <div class="filter-popover-body">
         <el-scrollbar max-height="300px" class="scrollbar-container">
           <el-checkbox-group
-            size="small"
             v-model="filterSelectedValues[currentFilterField]"
+            size="small"
           >
             <div
               v-for="item in filterMap[currentFilterField]"
@@ -356,6 +376,78 @@ defineExpose({
   width: 100%;
   background: #fff;
   border-radius: 4px;
+}
+
+/* 滚动条美化：仿 el-scrollbar（透明轨道 + 圆角细滑块 + hover 加深）
+   vxe-table 4.19 的滚动条由内置的 scroll-y-handle / scroll-x-handle 承载，直接改写其原生滚动条样式即可 */
+:deep(.vxe-table--scroll-y-handle),
+:deep(.vxe-table--scroll-x-handle) {
+  /* Firefox：细滚动条 + 半透明滑块色 */
+  scrollbar-width: thin;
+  scrollbar-color: rgb(144 147 153 / 30%) transparent;
+}
+
+/* Chrome / Edge / Safari：纵向滚动条宽度 */
+:deep(.vxe-table--scroll-y-handle::-webkit-scrollbar) {
+  width: 6px;
+}
+
+/* Chrome / Edge / Safari：横向滚动条高度 */
+:deep(.vxe-table--scroll-x-handle::-webkit-scrollbar) {
+  height: 6px;
+}
+
+/* 轨道完全透明，避免出现默认的灰色底槽 */
+:deep(.vxe-table--scroll-y-handle::-webkit-scrollbar-track),
+:deep(.vxe-table--scroll-x-handle::-webkit-scrollbar-track) {
+  background: transparent;
+}
+
+/* 滑块：默认半透明浅灰，胶囊圆角 */
+:deep(.vxe-table--scroll-y-handle::-webkit-scrollbar-thumb),
+:deep(.vxe-table--scroll-x-handle::-webkit-scrollbar-thumb) {
+  background-color: rgb(144 147 153 / 30%);
+  border-radius: 999px;
+}
+
+/* 滑块 hover 时加深，提供可拖拽的视觉反馈 */
+:deep(.vxe-table--scroll-y-handle::-webkit-scrollbar-thumb:hover),
+:deep(.vxe-table--scroll-x-handle::-webkit-scrollbar-thumb:hover) {
+  background-color: rgb(144 147 153 / 55%);
+}
+
+/* 隐藏滚动条两端默认的箭头按钮 */
+:deep(.vxe-table--scroll-y-handle::-webkit-scrollbar-button),
+:deep(.vxe-table--scroll-x-handle::-webkit-scrollbar-button) {
+  display: none;
+}
+
+/* 隐藏横向 / 纵向滚动条交汇处默认的直角块 */
+:deep(.vxe-table--scroll-y-handle::-webkit-scrollbar-corner),
+:deep(.vxe-table--scroll-x-handle::-webkit-scrollbar-corner) {
+  background: transparent;
+}
+
+/* 暗色模式：滑块改用半透明白色，保证深色背景下清晰可见 */
+.dark .x-virtual-table-container :deep(.vxe-table--scroll-y-handle),
+.dark .x-virtual-table-container :deep(.vxe-table--scroll-x-handle) {
+  scrollbar-color: rgb(255 255 255 / 20%) transparent;
+}
+.dark
+  .x-virtual-table-container
+  :deep(.vxe-table--scroll-y-handle::-webkit-scrollbar-thumb),
+.dark
+  .x-virtual-table-container
+  :deep(.vxe-table--scroll-x-handle::-webkit-scrollbar-thumb) {
+  background-color: rgb(255 255 255 / 20%);
+}
+.dark
+  .x-virtual-table-container
+  :deep(.vxe-table--scroll-y-handle::-webkit-scrollbar-thumb:hover),
+.dark
+  .x-virtual-table-container
+  :deep(.vxe-table--scroll-x-handle::-webkit-scrollbar-thumb:hover) {
+  background-color: rgb(255 255 255 / 35%);
 }
 
 /* 核心文本单行截断（保证 scrollWidth 判定生效的绝对先决条件） */

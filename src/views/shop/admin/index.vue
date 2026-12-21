@@ -115,6 +115,7 @@ import {
   type ShopAccountStatus
 } from "@/api/shopAccount";
 import XVirtualTable from "@/components/XVirtualTable/index.vue";
+import { DEFAULT_PAGE_LIMIT } from "@/config/pagination";
 import { addDialog, closeDialog } from "@/components/ReDialog";
 import ShopAccountForm from "./ShopAccountForm.vue";
 import { hasPerms } from "@/utils/auth.js";
@@ -139,7 +140,7 @@ const statusLoadingMap = ref<Record<number, boolean>>({});
 /** 分页参数 */
 const listParams = ref({
   page: 1,
-  limit: 20,
+  limit: DEFAULT_PAGE_LIMIT,
   total: 0,
   keyword: ""
 });

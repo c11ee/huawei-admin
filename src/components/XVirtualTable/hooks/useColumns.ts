@@ -1,6 +1,6 @@
 import { getColumnsPreference, setColumnsPreference } from "@/api/column";
 import { useUserStoreHook } from "@/store/modules/user";
-import { cloneDeep } from "@pureadmin/utils";
+import { cloneDeep, isUnDef } from "@pureadmin/utils";
 import { computed, ref, Ref } from "vue";
 import { useRoute } from "vue-router";
 import { VxeGridEvents, VxeGridInstance } from "vxe-table";
@@ -152,9 +152,12 @@ export function useColumns(
 
       if (localCol) {
         // 基础合并对象：继承本地最新的一切，覆盖显隐和宽度
+        // 后端旧配置可能没有 visible 字段，此时回退到本地默认显隐，保证新增的默认隐藏列生效
         const mergedCol: any = {
           ...localCol,
-          visible: remoteCol.visible,
+          visible: isUnDef(remoteCol.visible)
+            ? localCol.visible
+            : remoteCol.visible,
           width: remoteCol.width
         };
 

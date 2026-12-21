@@ -1,15 +1,48 @@
 <template>
   <div
-    class="h-full w-full grid grid-cols-[16rem_1fr] grid-rows-[auto_1fr] gap-3"
+    class="h-full w-full grid grid-rows-[auto_1fr] gap-3 transition-[grid-template-columns] duration-200"
+    :class="
+      isCategoryCollapsed
+        ? 'grid-cols-[2.5rem_minmax(0,1fr)]'
+        : 'grid-cols-[16rem_minmax(0,1fr)]'
+    "
   >
-    <!-- 左侧分类树：勾选分类后按 category_ids 过滤商品列表 -->
-    <el-card shadow="never" class="category-card row-span-2">
+    <!-- 左侧分类树：勾选分类后按 category_ids 过滤商品列表，支持像菜单一样收起 -->
+    <el-card
+      shadow="never"
+      class="category-card row-span-2"
+      :class="{ 'is-collapsed': isCategoryCollapsed }"
+    >
       <template #header>
-        <div class="flex items-center justify-between">
-          <span class="font-medium">商品分类</span>
+        <div
+          class="flex items-center overflow-hidden"
+          :class="isCategoryCollapsed ? 'justify-center' : 'justify-between'"
+        >
+          <!-- 文本常驻 DOM 并用宽度/透明度过渡，避免展开时提前占位换行 -->
+          <span
+            class="font-medium whitespace-nowrap overflow-hidden transition-all duration-200"
+            :class="
+              isCategoryCollapsed ? 'max-w-0 opacity-0' : 'max-w-24 opacity-100'
+            "
+            >商品分类</span
+          >
+          <el-tooltip
+            :content="isCategoryCollapsed ? '展开分类' : '收起分类'"
+            placement="bottom"
+            effect="light"
+          >
+            <el-button
+              text
+              size="small"
+              class="collapse-btn shrink-0"
+              :icon="isCategoryCollapsed ? Expand : Fold"
+              @click="isCategoryCollapsed = !isCategoryCollapsed"
+            />
+          </el-tooltip>
         </div>
       </template>
       <div
+        v-show="!isCategoryCollapsed"
         ref="categoryTreeWrapRef"
         v-loading="categoryLoading"
         class="flex-1 min-h-0"
@@ -114,7 +147,6 @@
                   :src="row.default_sku_image_url"
                   class="size-8"
                   fit="cover"
-                  lazy
                   :preview-src-list="previewList(row)"
                   preview-teleported
                 />
@@ -135,32 +167,12 @@
               </div>
             </template>
 
-            <!-- 分类列自定义渲染：分类较多时只展示前几个，其余以 +N 折叠，悬停查看全部 -->
+            <!-- 分类列自定义渲染：按列宽自适应展示，放不下的以 +N 折叠，仅溢出时悬停查看全部 -->
             <template #category-default="{ row }">
-              <div
+              <XCategoryTags
                 v-if="row.categories?.length"
-                class="flex items-center gap-x-1"
-                data-proxy-tooltip
-                :data-tooltip-content="categoryText(row)"
-              >
-                <el-tag
-                  v-for="item in row.categories.slice(0, categoryShowLimit)"
-                  :key="item.id"
-                  size="small"
-                  type="info"
-                  class="shrink-0"
-                >
-                  {{ item.category_name }}
-                </el-tag>
-                <el-tag
-                  v-if="row.categories.length > categoryShowLimit"
-                  size="small"
-                  type="info"
-                  class="shrink-0"
-                >
-                  +{{ row.categories.length - categoryShowLimit }}
-                </el-tag>
-              </div>
+                :categories="row.categories"
+              />
               <span v-else class="text-(--el-text-color-placeholder)">-</span>
             </template>
 
@@ -187,6 +199,30 @@
                 :disabled="!canUpdateStatus"
                 @change="handleStatusChange($event as ProductStatus, row)"
               />
+            </template>
+
+            <!-- 审核状态列自定义渲染 -->
+            <template #audit_status-default="{ row }">
+              <el-tag
+                :type="auditStatusTag(row.audit_status).type"
+                size="small"
+              >
+                {{ auditStatusTag(row.audit_status).label }}
+              </el-tag>
+            </template>
+
+            <!-- 审核备注列自定义渲染 -->
+            <template #audit_remark-default="{ row }">
+              <span
+                class="block truncate"
+                :title="row.audit_remark || undefined"
+                >{{ row.audit_remark || "-" }}</span
+              >
+            </template>
+
+            <!-- 审核人列自定义渲染 -->
+            <template #auditor-default="{ row }">
+              <XOperatorCell :user="row.auditor" />
             </template>
 
             <!-- 创建人列自定义渲染 -->
@@ -236,6 +272,18 @@
                     编辑
                   </el-button>
 
+                  <template v-if="row.audit_status === 2">
+                    <el-divider direction="vertical" />
+
+                    <el-button
+                      link
+                      type="warning"
+                      @click="handleViewRejectReason(row)"
+                    >
+                      拒绝原因
+                    </el-button>
+                  </template>
+
                   <el-divider direction="vertical" />
 
                   <el-button
@@ -252,10 +300,10 @@
               </div>
             </template>
 
-            <!-- 分页左侧：批量操作 -->
+            <!-- 分页左侧：批量操作，空间不足时自动折叠到省略号 -->
             <template #pager-left>
-              <div class="flex items-center">
-                <span class="text-xs text-(--el-text-color-secondary) mr-3"
+              <div class="flex items-center gap-x-2 w-full min-w-0">
+                <span class="shrink-0 text-xs text-(--el-text-color-secondary)"
                   >已选
                   <span class="text-(--el-text-color-primary) font-medium">{{
                     selectedRows.length
@@ -263,67 +311,59 @@
                   条</span
                 >
 
-                <el-button
-                  v-if="isTrashed"
-                  v-perms="['product.restore']"
-                  plain
-                  size="small"
-                  type="primary"
-                  :disabled="!selectedRows.length"
-                  @click="handleRestoreBatch"
-                >
-                  批量恢复
-                </el-button>
+                <BtnContainer>
+                  <el-button
+                    v-if="isTrashed && hasPerms(['product.restore'])"
+                    plain
+                    size="small"
+                    type="primary"
+                    :disabled="!selectedRows.length"
+                    @click="handleRestoreBatch"
+                  >
+                    批量恢复
+                  </el-button>
 
-                <el-button
-                  v-perms="['product.destroy']"
-                  plain
-                  size="small"
-                  type="danger"
-                  :disabled="!selectedRows.length"
-                  data-proxy-confirm
-                  :data-confirm-title="
-                    isTrashed
-                      ? '确定彻底删除选中的商品吗？'
-                      : '确定删除选中的商品吗？'
-                  "
-                  :data-row-data="JSON.stringify({ batch: true })"
-                >
-                  批量删除
-                </el-button>
+                  <el-button
+                    v-if="hasPerms(['product.destroy'])"
+                    plain
+                    size="small"
+                    type="danger"
+                    :disabled="!selectedRows.length"
+                    @click="handleBatchDelete"
+                  >
+                    批量删除
+                  </el-button>
 
-                <el-button
-                  v-if="!isTrashed"
-                  v-perms="['product.updateCategory']"
-                  plain
-                  size="small"
-                  :disabled="!selectedRows.length"
-                  @click="handleBatchCategory"
-                >
-                  批量编辑分类
-                </el-button>
+                  <el-button
+                    v-if="!isTrashed && hasPerms(['product.updateCategory'])"
+                    plain
+                    size="small"
+                    :disabled="!selectedRows.length"
+                    @click="handleBatchCategory"
+                  >
+                    批量编辑分类
+                  </el-button>
 
-                <el-button
-                  v-if="!isTrashed"
-                  v-perms="['product.updateStatus']"
-                  plain
-                  size="small"
-                  :disabled="!selectedRows.length"
-                  @click="handleBatchStatus(1)"
-                >
-                  批量上架
-                </el-button>
+                  <el-button
+                    v-if="!isTrashed && hasPerms(['product.updateStatus'])"
+                    plain
+                    size="small"
+                    :disabled="!selectedRows.length"
+                    @click="handleBatchStatus(1)"
+                  >
+                    批量上架
+                  </el-button>
 
-                <el-button
-                  v-if="!isTrashed"
-                  v-perms="['product.updateStatus']"
-                  plain
-                  size="small"
-                  :disabled="!selectedRows.length"
-                  @click="handleBatchStatus(2)"
-                >
-                  批量下架
-                </el-button>
+                  <el-button
+                    v-if="!isTrashed && hasPerms(['product.updateStatus'])"
+                    plain
+                    size="small"
+                    :disabled="!selectedRows.length"
+                    @click="handleBatchStatus(2)"
+                  >
+                    批量下架
+                  </el-button>
+                </BtnContainer>
               </div>
             </template>
           </XVirtualTable>
@@ -334,10 +374,16 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onActivated, h } from "vue";
+import { ref, computed, watch, onMounted, onActivated, h } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { ElMessage, ElRadioButton, ElRadioGroup, ElTreeV2 } from "element-plus";
-import { Refresh, Plus, Search } from "@element-plus/icons-vue";
+import {
+  ElMessage,
+  ElMessageBox,
+  ElRadioButton,
+  ElRadioGroup,
+  ElTreeV2
+} from "element-plus";
+import { Refresh, Plus, Search, Expand, Fold } from "@element-plus/icons-vue";
 import {
   getProducts,
   updateProductStatus,
@@ -345,6 +391,7 @@ import {
   deleteProduct,
   restoreProduct,
   type Product,
+  type ProductAuditStatus,
   type ProductListCounts,
   type ProductStatus,
   type YesNoFlag
@@ -353,10 +400,13 @@ import { getCategories, type Category } from "@/api/category";
 import XVirtualTable from "@/components/XVirtualTable/index.vue";
 import XPopperProxy from "@/components/XPopperProxy/index.vue";
 import XOperatorCell from "@/components/XOperatorCell/index.vue";
+import XCategoryTags from "@/components/XCategoryTags/index.vue";
+import BtnContainer from "@/components/BtnContainer/index.vue";
 import { addDialog } from "@/components/ReDialog";
+import { DEFAULT_PAGE_LIMIT } from "@/config/pagination";
 import ExportOutlined from "~icons/ant-design/export-outlined";
 import { hasPerms } from "@/utils/auth.js";
-import { useResizeObserver } from "@vueuse/core";
+import { useResizeObserver, useWindowSize } from "@vueuse/core";
 
 defineOptions({
   name: "ProductList"
@@ -378,6 +428,16 @@ let isFirstActivated = true;
 /** 分类树数据 / 加载状态 */
 const categoryTree = ref<Category[]>([]);
 const categoryLoading = ref(false);
+/** 窗口宽度：用于窄屏自动收起分类树 */
+const { width: windowWidth } = useWindowSize();
+/** 分类树是否收起（类似侧边菜单折叠），窄屏默认收起以给表格留出空间 */
+const isCategoryCollapsed = ref(windowWidth.value < 1280);
+// 从宽屏切到窄屏（<1280）时自动收起；手动展开后不强制覆盖
+watch(windowWidth, (width, oldWidth) => {
+  if (width < 1280 && (oldWidth ?? 1280) >= 1280) {
+    isCategoryCollapsed.value = true;
+  }
+});
 const categoryTreeRef = ref();
 const categoryTreeWrapRef = ref<HTMLDivElement>();
 /** 已勾选的分类ID（父分类勾选时含其全部后代） */
@@ -460,10 +520,35 @@ const statusTextMap: Record<ProductStatus, string> = {
   2: "下架"
 };
 
+/** 审核状态文案与标签颜色 */
+const AUDIT_STATUS_MAP: Record<
+  ProductAuditStatus,
+  { label: string; type: "warning" | "success" | "danger" | "info" }
+> = {
+  0: { label: "待审核", type: "warning" },
+  1: { label: "审核通过", type: "success" },
+  2: { label: "审核拒绝", type: "danger" },
+  3: { label: "已撤销", type: "info" }
+};
+
+/** 审核状态标签信息，缺省时展示 - */
+const auditStatusTag = (status?: ProductAuditStatus) =>
+  status === undefined || status === null
+    ? { label: "-", type: "info" as const }
+    : AUDIT_STATUS_MAP[status];
+
+/** 查看审核拒绝原因 */
+const handleViewRejectReason = (row: Product) => {
+  ElMessageBox.alert(row.audit_remark || "暂无拒绝原因", "审核拒绝原因", {
+    confirmButtonText: "知道了",
+    type: "warning"
+  });
+};
+
 /** 分页参数 */
 const listParams = ref({
   page: 1,
-  limit: 100,
+  limit: DEFAULT_PAGE_LIMIT,
   total: 0,
   keyword: "",
   /** 排序：形如 created_at:desc，空字符串表示后端默认排序 */
@@ -531,6 +616,30 @@ const columnsConfig = ref<Column[]>([
     }
   },
   {
+    field: "audit_status",
+    title: "审核状态",
+    width: 110,
+    slots: { default: "audit_status-default" }
+  },
+  {
+    field: "audit_remark",
+    title: "审核备注",
+    minWidth: 180,
+    align: "left",
+    slots: { default: "audit_remark-default" }
+  },
+  {
+    field: "auditor",
+    title: "审核人",
+    width: 120,
+    slots: { default: "auditor-default" }
+  },
+  {
+    field: "audited_at",
+    title: "审核时间",
+    width: 180
+  },
+  {
     field: "sort",
     title: "排序",
     width: 90
@@ -562,18 +671,11 @@ const columnsConfig = ref<Column[]>([
   {
     field: "operation",
     title: "操作",
-    width: 130,
+    width: 190,
     slots: { default: "operation-default" },
     params: { noSetColumn: true }
   }
 ]);
-
-/** 分类列最多展示的数量，超出部分以 +N 折叠（悬停查看全部分类） */
-const categoryShowLimit = 2;
-
-/** 分类文案：多个分类以 / 连接 */
-const categoryText = (row: Product) =>
-  (row.categories || []).map(item => item.category_name).join(" / ") || "-";
 
 /** 价格文案：最低价与最高价相同时只展示一个 */
 const priceText = (row: Product) => {
@@ -847,6 +949,24 @@ const handleDeleteBatch = () => {
   deleteProducts(ids, isTrashedFlag.value);
 };
 
+/** 批量删除二次确认（按钮可能在省略号弹层内，不使用 XPopperProxy 事件委托） */
+const handleBatchDelete = () => {
+  if (!selectedRows.value.length) return;
+  ElMessageBox.confirm(
+    isTrashed.value ? "确定彻底删除选中的商品吗？" : "确定删除选中的商品吗？",
+    "提示",
+    {
+      type: "warning",
+      confirmButtonText: "确定",
+      cancelButtonText: "取消"
+    }
+  )
+    .then(() => {
+      handleDeleteBatch();
+    })
+    .catch(() => {});
+};
+
 /** 跳转到商品添加/编辑页面 */
 const goProductForm = (id?: number) => {
   router.push({
@@ -904,11 +1024,26 @@ onActivated(() => {
 .category-card {
   display: flex;
   flex-direction: column;
+  transition: all 0.2s;
+}
+
+/* 收起状态：仅保留折叠按钮，隐藏内容区占位 */
+.category-card.is-collapsed :deep(.el-card__header) {
+  padding: 12px 4px;
+}
+
+.category-card.is-collapsed :deep(.el-card__body) {
+  padding: 0;
+}
+
+.collapse-btn {
+  padding: 4px;
 }
 
 .category-card :deep(.el-card__header) {
   flex-shrink: 0;
   padding: 12px 16px;
+  transition: padding 0.2s;
 }
 
 .category-card :deep(.el-card__body) {

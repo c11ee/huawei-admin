@@ -2,10 +2,16 @@ import { http } from "@/utils/http";
 import type { Timestamped } from "./types/common";
 import type { Brand } from "./brand";
 import type { Category } from "./category";
-import { Operator } from "./user";
+import type { Operator } from "./user";
 
 /** 商品状态：0=草稿 1=上架 2=下架 */
 export type ProductStatus = 0 | 1 | 2;
+
+/** 商品审核状态：0=待审核 1=审核通过 2=审核拒绝 3=已撤销 */
+export type ProductAuditStatus = 0 | 1 | 2 | 3;
+
+/** 商品审核结果：1=审核通过 2=审核拒绝 3=撤销审核 */
+export type ProductAuditResult = 1 | 2 | 3;
 
 /** 规格值是否需要上传图片：0=否 1=是 */
 export type SpecImageRequired = 0 | 1;
@@ -51,6 +57,16 @@ export type Product = {
   video_cover_url: string;
   /** 状态：0=草稿 1=上架 2=下架 */
   status: ProductStatus;
+  /** 审核状态：0=待审核 1=审核通过 2=审核拒绝 3=已撤销 */
+  audit_status?: ProductAuditStatus;
+  /** 审核备注 */
+  audit_remark?: string;
+  /** 审核管理员ID */
+  auditor_id?: number | null;
+  /** 审核时间 */
+  audited_at?: string | null;
+  /** 审核管理员信息 */
+  auditor?: ProductOperator | null;
   /** 排序值，越小越靠前 */
   sort: number;
   /** 品牌信息 */
@@ -304,6 +320,14 @@ export type ProductListCounts = {
   off_sale: number;
   /** 回收站数量 */
   trashed: number;
+  /** 待审核数量 */
+  pending: number;
+  /** 审核通过数量 */
+  approved: number;
+  /** 审核拒绝数量 */
+  rejected: number;
+  /** 已撤销审核数量 */
+  revoked: number;
 };
 
 /** 获取商品详情 */
@@ -326,6 +350,8 @@ export const getProducts = (params: {
   keyword?: string;
   /** 状态筛选：0=草稿 1=上架 2=下架，不传表示全部 */
   status?: ProductStatus;
+  /** 审核状态筛选：0=待审核 1=审核通过 2=审核拒绝，不传表示全部 */
+  audit_status?: ProductAuditStatus;
   /** 是否查看回收站商品：0=否 1=是 */
   show_trashed?: YesNoFlag;
   /** 分类筛选：分类ID数组 */
@@ -392,5 +418,19 @@ export const updateProductCategory = (
 ) => {
   return http.request<ApiResponse<[]>>("put", "/v1/product/update-category", {
     data: { ids, category_ids, is_override }
+  });
+};
+
+/** 审核商品（支持批量） */
+export const auditProduct = (data: {
+  /** 商品 SPU ID，多个用英文逗号分隔 */
+  ids: string;
+  /** 审核结果：1=审核通过 2=审核拒绝 3=撤销审核 */
+  audit_status: ProductAuditResult;
+  /** 审核备注，拒绝或撤销审核时必填 */
+  audit_remark?: string;
+}) => {
+  return http.request<ApiResponse<[]>>("put", "/v1/product/audit", {
+    data
   });
 };

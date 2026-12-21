@@ -177,6 +177,7 @@ import {
   type OperationLogStatus
 } from "@/api/operationLog";
 import XVirtualTable from "@/components/XVirtualTable/index.vue";
+import { DEFAULT_PAGE_LIMIT } from "@/config/pagination";
 // 变更快照通过行内气泡展示，不弹全屏对话框
 import OperationLogDetail from "./OperationLogDetail.vue";
 import { ACTION_MAP, MODULE_MAP, STATUS_MAP, formatJson } from "./constants";
@@ -278,7 +279,7 @@ const dateRange = ref<string[]>([]);
 /** 分页与筛选参数 */
 const listParams = ref({
   page: 1,
-  limit: 20,
+  limit: DEFAULT_PAGE_LIMIT,
   total: 0,
   keyword: "",
   module: "",
