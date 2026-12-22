@@ -61,7 +61,8 @@ export const useFetch = ({
   const fetchFolderList = async (force = false) => {
     if (!force && folderFetched) return;
     folderLoading.value = true;
-    getFolderTree().then(res => {
+    try {
+      const res = await getFolderTree();
       const treeData: FolderNode[] = [
         createRootFolderNode("全部", 0),
         ...res.data,
@@ -70,8 +71,9 @@ export const useFetch = ({
       treeFileList.value = treeData;
       cachedTreeData = treeData;
       folderFetched = true;
+    } finally {
       folderLoading.value = false;
-    });
+    }
   };
 
   /** 获取当前目录文件列表 */
@@ -115,6 +117,7 @@ export const useFetch = ({
     params,
     treeRef,
     treeFileList,
+    folderLoading,
     fetchFolderList,
     fetchData,
     handleCurrentChange,

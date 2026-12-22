@@ -55,6 +55,7 @@ const {
   params,
   treeRef,
   treeFileList,
+  folderLoading,
   fetchFolderList,
   fetchData,
   handleCurrentChange,
@@ -184,35 +185,42 @@ watch(
     @contextmenu="initRightClick"
   >
     <!-- 左侧目录树 -->
-    <el-card shadow="never" class="w-42.5 shrink-0 h-full flex flex-col">
+    <el-card
+      shadow="never"
+      class="folder-card w-42.5 shrink-0 h-full flex flex-col"
+    >
       <template #header>
         <span class="font-bold">目录</span>
       </template>
-      <el-scrollbar class="flex-1 -mx-3">
-        <el-tree
-          ref="treeRef"
-          :data="treeFileList"
-          node-key="id"
-          highlight-current
-          default-expand-all
-          :expand-on-click-node="false"
-          @current-change="handleCurrentChange"
-        >
-          <template #default="{ node }">
-            <div
-              class="h-full flex items-center"
-              @contextmenu="
-                handleRightClick($event, 'tree-folder', {
-                  id: node.data.id
-                })
-              "
-            >
-              <span class="el-text is-truncated el-tree-node__label">{{
-                node.data.name
-              }}</span>
-            </div>
-          </template>
-        </el-tree>
+      <el-scrollbar class="flex-1 min-h-0 -mx-3">
+        <!-- 目录树请求中展示 loading，避免空白看起来像没有数据 -->
+        <div v-loading="folderLoading" class="h-full">
+          <el-tree
+            v-if="!folderLoading"
+            ref="treeRef"
+            :data="treeFileList"
+            node-key="id"
+            highlight-current
+            default-expand-all
+            :expand-on-click-node="false"
+            @current-change="handleCurrentChange"
+          >
+            <template #default="{ node }">
+              <div
+                class="h-full flex items-center"
+                @contextmenu="
+                  handleRightClick($event, 'tree-folder', {
+                    id: node.data.id
+                  })
+                "
+              >
+                <span class="el-text is-truncated el-tree-node__label">{{
+                  node.data.name
+                }}</span>
+              </div>
+            </template>
+          </el-tree>
+        </div>
       </el-scrollbar>
     </el-card>
 
@@ -390,7 +398,11 @@ watch(
               </div>
             </el-scrollbar>
 
-            <el-empty v-else class="h-full" description="暂无附件"></el-empty>
+            <el-empty
+              v-else-if="!loading"
+              class="h-full"
+              description="暂无附件"
+            ></el-empty>
 
             <div
               v-if="isDragOver"
@@ -597,6 +609,19 @@ watch(
   }
 }
 .attachment {
+  /* 目录卡片 body 设为 flex 列并撑满高度，使内部 h-full 的 loading 容器与卡片等高 */
+  .folder-card {
+    :deep(.el-card__body) {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+    }
+    :deep(.el-scrollbar__view) {
+      height: 100%;
+    }
+  }
+
   :deep(.el-tree) {
     .el-tree-node__content:hover {
       background-color: transparent;
