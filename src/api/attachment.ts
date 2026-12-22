@@ -7,6 +7,7 @@ import {
   FileNode,
   FolderNode,
   UpdateAttachmentFolderRequest,
+  UpdateFolderRequest,
   UploadFileRequest
 } from "./types/attachment";
 
@@ -52,6 +53,13 @@ export const getFolderTree = () => {
 /** 添加文件夹 */
 export const addFolder = (data: AddFolderRequest) => {
   return http.request<ApiResponse<FolderNode>>("post", "/v1/folder", {
+    data
+  });
+};
+
+/** 更新文件夹（重命名 / 调整上级文件夹） */
+export const updateFolder = (id: number, data: UpdateFolderRequest) => {
+  return http.request<ApiResponse<FolderNode>>("put", `/v1/folder/${id}`, {
     data
   });
 };

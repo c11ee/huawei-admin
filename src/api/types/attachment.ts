@@ -48,6 +48,13 @@ export type AddFolderRequest = {
   sort: number;
 };
 
+/** 更新文件夹表单（改名 / 调整上级文件夹） */
+export type UpdateFolderRequest = {
+  name: string;
+  parent_id?: number;
+  sort?: number;
+};
+
 /** 附件列表查询参数 */
 export type AttachmentListRequest = {
   folder_id: number;

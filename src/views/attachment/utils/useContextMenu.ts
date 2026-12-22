@@ -27,7 +27,14 @@ export const useContextMenu = ({
     if (canOpen && !canOpen(type)) return;
 
     if (["folder", "tree-folder"].includes(type)) {
-      dropdownEditRow.value = { id: item.id, type: "folder" };
+      // 保留文件夹名称、上级与排序，供重命名弹窗及提交时回填
+      dropdownEditRow.value = {
+        id: item.id,
+        name: item.name,
+        parent_id: item.parent_id,
+        sort: item.sort,
+        type: "folder"
+      };
     } else {
       dropdownEditRow.value = { ...item, type };
     }

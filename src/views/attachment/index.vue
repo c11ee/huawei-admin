@@ -6,6 +6,7 @@ import {
   Delete,
   DocumentCopy,
   Download,
+  Edit,
   FolderAdd,
   Refresh,
   Search,
@@ -19,6 +20,7 @@ import { hasPerms } from "@/utils/auth";
 import { useFetch } from "./utils/useFetch";
 import { useAction } from "./utils/useAction";
 import { useDrag } from "./utils/useDrag";
+import { useFolderDrag } from "./utils/useFolderDrag";
 import { useSelection } from "./utils/useSelection";
 import { useContextMenu } from "./utils/useContextMenu";
 import { useUpload } from "./utils/useUpload";
@@ -77,6 +79,7 @@ const {
   canOpen: type =>
     type === "file" ||
     hasPerms("folder.store") ||
+    hasPerms("folder.update") ||
     hasPerms("attachment.destroy")
 });
 
@@ -100,6 +103,7 @@ const {
   handleDelete,
   handleDownload,
   handleNewFolder,
+  handleRenameFolder,
   handleDeleteBatch,
   handleMoveAttachment,
   handleClick,
@@ -122,6 +126,11 @@ const {
   handleDragOver,
   handleDrop
 } = useDrag({ onDrop: handleDragUpload });
+
+// --- 目录树拖拽（拖动变更文件夹上级） ---
+const { allowDrag, allowDrop, handleFolderDrop } = useFolderDrag({
+  fetchFolderList
+});
 
 const initRightClick = (e: Event) => {
   e.preventDefault();
@@ -181,7 +190,6 @@ watch(
 <template>
   <div
     class="page attachment h-full w-full flex gap-x-3 select-none"
-    ref="container"
     @contextmenu="initRightClick"
   >
     <!-- 左侧目录树 -->
@@ -203,15 +211,17 @@ watch(
             highlight-current
             default-expand-all
             :expand-on-click-node="false"
+            :draggable="hasPerms('folder.update')"
+            :allow-drag="allowDrag"
+            :allow-drop="allowDrop"
+            @node-drop="handleFolderDrop"
             @current-change="handleCurrentChange"
           >
             <template #default="{ node }">
               <div
                 class="h-full flex items-center"
                 @contextmenu="
-                  handleRightClick($event, 'tree-folder', {
-                    id: node.data.id
-                  })
+                  handleRightClick($event, 'tree-folder', node.data)
                 "
               >
                 <span class="el-text is-truncated el-tree-node__label">{{
@@ -306,7 +316,7 @@ watch(
           </div>
         </template>
 
-        <div class="flex flex-col min-h-0 h-full">
+        <div class="flex flex-col min-h-0 h-full" ref="container">
           <div
             v-loading="loading"
             class="flex-1 min-h-0 overflow-hidden relative"
@@ -513,6 +523,15 @@ watch(
       <template #dropdown>
         <span class="hidden"></span>
         <el-dropdown-menu>
+          <el-dropdown-item
+            :icon="Edit"
+            v-if="
+              ['folder', 'tree-folder'].includes(dropdownEditRow.type) &&
+              hasPerms('folder.update')
+            "
+            @click="handleRenameFolder(dropdownEditRow)"
+            >重命名</el-dropdown-item
+          >
           <el-dropdown-item
             :icon="FolderAdd"
             v-if="

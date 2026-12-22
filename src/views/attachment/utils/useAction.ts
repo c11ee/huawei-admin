@@ -8,6 +8,7 @@ import type {
 } from "@/api/types/attachment";
 import { deleteAttachmentOrFolder, restoreFolder } from "@/api/attachment";
 import { useNewFolderDialog } from "@/utils/attachment/useNewFolderDialog";
+import { useRenameFolderDialog } from "@/utils/attachment/useRenameFolderDialog";
 import { useMoveAttachmentDialog } from "@/utils/attachment/useMoveAttachmentDialog";
 import { useDeleteAttachment } from "@/utils/attachment/useDeleteAttachment";
 
@@ -63,6 +64,14 @@ export const useAction = ({
   const { handleNewFolder } = useNewFolderDialog({
     getParentId: () => (params.folder_id == -1 ? 0 : params.folder_id),
     getTreeData: () => treeFileList.value.filter(i => i.id !== -1),
+    onSuccess: () => {
+      fetchFolderList(true);
+      fetchData();
+    }
+  });
+
+  /** 重命名文件夹 */
+  const { handleRenameFolder } = useRenameFolderDialog({
     onSuccess: () => {
       fetchFolderList(true);
       fetchData();
@@ -147,6 +156,7 @@ export const useAction = ({
     handleDelete,
     handleDownload,
     handleNewFolder,
+    handleRenameFolder,
     handleDeleteBatch,
     handleMoveAttachment,
     handleClick,
