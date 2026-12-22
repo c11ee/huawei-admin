@@ -118,6 +118,12 @@ const {
 });
 
 // --- 拖拽 ---
+// 无上传权限时不触发拖拽上传
+const handleDropUpload = (files: File[]) => {
+  if (!hasPerms("attachment.upload")) return;
+  handleDragUpload(files);
+};
+
 const {
   dropContainer,
   isDragOver,
@@ -125,7 +131,7 @@ const {
   handleDragLeave,
   handleDragOver,
   handleDrop
-} = useDrag({ onDrop: handleDragUpload });
+} = useDrag({ onDrop: handleDropUpload });
 
 // --- 目录树拖拽（拖动变更文件夹上级） ---
 const { allowDrag, allowDrop, handleFolderDrop } = useFolderDrag({
@@ -299,6 +305,7 @@ watch(
                 新建文件夹
               </el-button>
               <el-upload
+                v-perms="['attachment.upload']"
                 :http-request="handleUpload"
                 :show-file-list="false"
                 ref="uploadRef"

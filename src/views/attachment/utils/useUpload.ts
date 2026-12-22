@@ -1,6 +1,5 @@
 import { ref } from "vue";
 import { uploadFile } from "@/api/attachment";
-import { useUserStoreHook } from "@/store/modules/user";
 import { useAttachmentUpload } from "@/utils/attachment/useAttachmentUpload";
 
 /** 单个文件的上传任务 */
@@ -52,7 +51,6 @@ export const useUpload = ({
       try {
         await uploadFile(
           {
-            user_id: useUserStoreHook().userInfo.id,
             folder_id: params.folder_id,
             file: files[i]
           },

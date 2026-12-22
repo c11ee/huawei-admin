@@ -127,14 +127,28 @@
                 </el-form-item>
 
                 <el-form-item label="状态" prop="status">
-                  <el-switch
-                    v-model="formData.status"
-                    inline-prompt
-                    :active-value="1"
-                    :inactive-value="2"
-                    active-text="上架"
-                    inactive-text="下架"
-                  />
+                  <div class="flex items-center gap-x-2">
+                    <!-- 新增时固定下架；编辑时若处于待审核状态，均不允许修改状态 -->
+                    <el-switch
+                      v-model="formData.status"
+                      inline-prompt
+                      :active-value="1"
+                      :inactive-value="2"
+                      active-text="上架"
+                      inactive-text="下架"
+                      :disabled="statusDisabled"
+                    />
+                    <span
+                      v-if="statusDisabled"
+                      class="text-xs text-(--el-text-color-secondary)"
+                    >
+                      {{
+                        isEdit
+                          ? "商品待审核，审核通过后才能修改状态"
+                          : "新增商品需审核通过后才能上架"
+                      }}
+                    </span>
+                  </div>
                 </el-form-item>
 
                 <el-form-item label="排序" prop="sort">
@@ -249,6 +263,7 @@ const {
   categoryTree,
   templateList,
   isEdit,
+  statusDisabled,
   formData,
   rules,
   categoryProps,

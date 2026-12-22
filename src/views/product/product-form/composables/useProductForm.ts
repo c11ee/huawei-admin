@@ -16,6 +16,7 @@ import {
   createProduct,
   getProductDetail,
   updateProduct,
+  type ProductAuditStatus,
   type ProductDetail,
   type ProductSavePayload,
   type ProductSku,
@@ -75,7 +76,8 @@ export function useProductForm() {
     slider_images: [] as string[],
     video_url: "",
     video_cover_url: "",
-    status: 1 as ProductStatus,
+    // 新增时默认下架（2），不可在表单中修改；编辑时由详情接口回填
+    status: 2 as ProductStatus,
     sort: 0,
     detail_html: "",
     mobile_detail_html: ""
@@ -97,6 +99,13 @@ export function useProductForm() {
 
   /** SPU 主键ID：编辑时由详情接口回填，新增时为空（新增不提交该字段） */
   const spuId = ref<number>();
+
+  /** 审核状态：编辑时由详情接口回填，0=待审核 */
+  const auditStatus = ref<ProductAuditStatus>();
+  /** 状态开关是否禁用：新增时不可修改，编辑时待审核（audit_status=0）也不可修改 */
+  const statusDisabled = computed(
+    () => !isEdit.value || auditStatus.value === 0
+  );
 
   const rules: FormRules = {
     product_name: [
@@ -291,6 +300,7 @@ export function useProductForm() {
     formData.video_url = detail.video_url ?? "";
     formData.video_cover_url = detail.video_cover_url ?? "";
     formData.status = detail.status;
+    auditStatus.value = detail.audit_status;
     formData.sort = detail.sort ?? 0;
 
     formData.category_ids = (detail.categories || []).map(item => item.id);
@@ -466,6 +476,7 @@ export function useProductForm() {
     categoryTree,
     templateList,
     isEdit,
+    statusDisabled,
     formData,
     rules,
     categoryProps,

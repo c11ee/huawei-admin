@@ -196,7 +196,7 @@
                 :loading="loadingStatusMap[row.id]"
                 active-text="上架"
                 inactive-text="下架"
-                :disabled="!canUpdateStatus"
+                :disabled="!canUpdateStatus || row.audit_status === 0"
                 @change="handleStatusChange($event as ProductStatus, row)"
               />
             </template>

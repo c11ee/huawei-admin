@@ -358,6 +358,8 @@ export const getProducts = (params: {
   category_ids?: number[];
   /** 排序：形如 created_at:desc / updated_at:asc，不传表示后端默认排序 */
   order_by?: string;
+  /** 标识是否为审核页面 */
+  is_audit_page?: YesNoFlag;
 }) => {
   return http.request<PageData<Product[]> & { counts: ProductListCounts }>(
     "get",

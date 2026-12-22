@@ -438,7 +438,9 @@ const fetchAuditList = async () => {
         activeTab.value === "all"
           ? undefined
           : (Number(activeTab.value) as ProductAuditStatus),
-      order_by: listParams.value.order_by || undefined
+      order_by: listParams.value.order_by || undefined,
+      /** 标识是否为审核页面 */
+      is_audit_page: 1
     });
     if (res.code === 200) {
       auditList.value = res.data ?? [];

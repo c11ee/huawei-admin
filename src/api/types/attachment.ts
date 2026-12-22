@@ -2,7 +2,6 @@ import { TableV2SortOrder } from "element-plus";
 import { Timestamped } from "./common";
 
 export interface UploadFileRequest {
-  user_id: number;
   /** 文件夹ID */
   folder_id: number;
   file: File;

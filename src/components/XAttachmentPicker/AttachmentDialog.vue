@@ -32,7 +32,11 @@
           >
             新建文件夹
           </el-button>
-          <el-upload :http-request="handleUpload" :show-file-list="false">
+          <el-upload
+            v-perms="['attachment.upload']"
+            :http-request="handleUpload"
+            :show-file-list="false"
+          >
             <el-button size="small" type="primary" :loading="uploading">
               上传文件
             </el-button>

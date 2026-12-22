@@ -17,10 +17,9 @@ export const uploadFile = (
   onProgress?: (percent: number) => void
 ) => {
   const formData = new FormData();
-  formData.append("user_id", String(params.user_id));
   formData.append("folder_id", String(params.folder_id));
   formData.append("file", params.file);
-  return http.request<ApiResponse<FileNode>>("post", "/v1/common/upload", {
+  return http.request<ApiResponse<FileNode>>("post", "/v1/attachment/upload", {
     data: formData,
     headers: { "Content-Type": "multipart/form-data" },
     onUploadProgress: e => {

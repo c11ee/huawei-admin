@@ -1,7 +1,6 @@
 import { ref } from "vue";
 import { ElMessage, type UploadRequestOptions } from "element-plus";
 import { uploadFile } from "@/api/attachment";
-import { useUserStoreHook } from "@/store/modules/user";
 import type { FileNode } from "@/api/types/attachment";
 
 /**
@@ -23,7 +22,6 @@ export const useAttachmentUpload = ({
     uploading.value = true;
     try {
       const res = await uploadFile({
-        user_id: useUserStoreHook().userInfo.id,
         folder_id: getFolderId(),
         file: options.file
       });
