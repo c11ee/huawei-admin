@@ -90,24 +90,27 @@
 
               <template #operation-default="{ row }">
                 <div class="operation-actions inline-flex items-center">
-                  <el-button
-                    v-perms="['user.update']"
-                    link
-                    type="primary"
-                    @click="handleEdit(row)"
-                    >编辑</el-button
-                  >
-                  <el-divider direction="vertical" />
-                  <el-button
-                    v-perms="['user.destroy']"
-                    link
-                    type="danger"
-                    data-proxy-popover
-                    data-popover-title="确定删除此用户吗？"
-                    :data-row-data="JSON.stringify({ id: row.id })"
-                  >
-                    删除
-                  </el-button>
+                  <template v-if="!isAdminAccount(row)">
+                    <el-button
+                      v-perms="['user.update']"
+                      link
+                      type="primary"
+                      @click="handleEdit(row)"
+                      >编辑</el-button
+                    >
+                    <el-divider direction="vertical" />
+                    <el-button
+                      v-perms="['user.destroy']"
+                      link
+                      type="danger"
+                      data-proxy-popover
+                      data-popover-title="确定删除此用户吗？"
+                      :data-row-data="JSON.stringify({ id: row.id })"
+                    >
+                      删除
+                    </el-button>
+                  </template>
+                  <span v-else class="text-[#909399]">-</span>
                 </div>
               </template>
             </XVirtualTable>
@@ -189,6 +192,10 @@ const contentRef = ref<HTMLDivElement>();
 const loadingStatusMap = ref<Record<number, boolean>>({});
 
 // --- 核心业务逻辑 ---
+
+/** 内置管理员账号（admin / 超级管理员）不允许编辑和删除 */
+const isAdminAccount = (row: User) =>
+  row.username === "admin" || row.role_names?.includes("超级管理员");
 
 const fetchUsers = async () => {
   loading.value = true;

@@ -9,6 +9,15 @@ import LaySidebarTopCollapse from "../lay-sidebar/components/SidebarTopCollapse.
 
 import LogoutCircleRLine from "~icons/ri/logout-circle-r-line";
 import Setting from "~icons/ri/settings-3-line";
+import UserProfile from "~icons/ri/user-3-line";
+import { useRouter } from "vue-router";
+
+const router = useRouter();
+
+/** 打开个人信息页面 */
+function handleProfile() {
+  router.push("/system/profile");
+}
 
 const {
   layout,
@@ -60,6 +69,13 @@ const {
         </span>
         <template #dropdown>
           <el-dropdown-menu class="logout">
+            <el-dropdown-item @click="handleProfile">
+              <IconifyIconOffline
+                :icon="UserProfile"
+                style="margin: 5px"
+              />
+              个人信息
+            </el-dropdown-item>
             <el-dropdown-item @click="logout">
               <IconifyIconOffline
                 :icon="LogoutCircleRLine"
