@@ -136,8 +136,8 @@
 
             <!-- 分页左侧：批量操作 -->
             <template #pager-left>
-              <div class="flex items-center">
-                <span class="text-xs text-(--el-text-color-secondary) mr-3"
+              <div class="flex items-center gap-x-2 w-full min-w-0">
+                <span class="shrink-0 text-xs text-(--el-text-color-secondary)"
                   >已选
                   <span class="text-(--el-text-color-primary) font-medium">{{
                     selectedRows.length
@@ -145,38 +145,40 @@
                   条</span
                 >
 
-                <el-button
-                  v-perms="['spec-template.destroy']"
-                  plain
-                  size="small"
-                  type="danger"
-                  :disabled="!selectedRows.length"
-                  data-proxy-confirm
-                  data-confirm-title="确定删除选中的规格模板吗？"
-                  :data-row-data="JSON.stringify({ batch: true })"
-                >
-                  批量删除
-                </el-button>
+                <BtnContainer>
+                  <el-button
+                    v-perms="['spec-template.destroy']"
+                    plain
+                    size="small"
+                    type="danger"
+                    :disabled="!selectedRows.length"
+                    data-proxy-confirm
+                    data-confirm-title="确定删除选中的规格模板吗？"
+                    :data-row-data="JSON.stringify({ batch: true })"
+                  >
+                    批量删除
+                  </el-button>
 
-                <el-button
-                  v-perms="['spec-template.updateStatus']"
-                  plain
-                  size="small"
-                  :disabled="!selectedRows.length"
-                  @click="handleBatchStatus(1)"
-                >
-                  批量启用
-                </el-button>
+                  <el-button
+                    v-perms="['spec-template.updateStatus']"
+                    plain
+                    size="small"
+                    :disabled="!selectedRows.length"
+                    @click="handleBatchStatus(1)"
+                  >
+                    批量启用
+                  </el-button>
 
-                <el-button
-                  v-perms="['spec-template.updateStatus']"
-                  plain
-                  size="small"
-                  :disabled="!selectedRows.length"
-                  @click="handleBatchStatus(0)"
-                >
-                  批量禁用
-                </el-button>
+                  <el-button
+                    v-perms="['spec-template.updateStatus']"
+                    plain
+                    size="small"
+                    :disabled="!selectedRows.length"
+                    @click="handleBatchStatus(0)"
+                  >
+                    批量禁用
+                  </el-button>
+                </BtnContainer>
               </div>
             </template>
           </XVirtualTable>
@@ -204,6 +206,7 @@ import XVirtualTable from "@/components/XVirtualTable/index.vue";
 import { DEFAULT_PAGE_LIMIT } from "@/config/pagination";
 import XPopperProxy from "@/components/XPopperProxy/index.vue";
 import XOperatorCell from "@/components/XOperatorCell/index.vue";
+import BtnContainer from "@/components/BtnContainer/index.vue";
 import { addDialog, closeDialog } from "@/components/ReDialog";
 import SpecTemplateForm from "./SpecTemplateForm.vue";
 import { hasPerms } from "@/utils/auth.js";
