@@ -83,7 +83,9 @@
                   :loading="loadingStatusMap[row.id]"
                   active-text="启用"
                   inactive-text="禁用"
-                  :disabled="!hasPerms('user.updateStatus')"
+                  :disabled="
+                    !hasPerms('user.updateStatus') || isAdminAccount(row)
+                  "
                   @change="handleStatusChange($event as 0 | 1, row)"
                 />
               </template>

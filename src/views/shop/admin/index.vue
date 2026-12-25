@@ -250,7 +250,11 @@ const handleStatusChange = async (
     const res = await updateShopAccountStatus(String(row.id), status);
     if (res.code === 200) {
       ElMessage.success(res.msg || "操作成功");
+      // 后端会连同子账号一并更新状态，这里同步刷新当前行及其子账号，避免列表显示与数据库不一致
       row.status = status;
+      row.children?.forEach(child => {
+        child.status = status;
+      });
     } else {
       ElMessage.error(res.msg || "操作失败");
     }

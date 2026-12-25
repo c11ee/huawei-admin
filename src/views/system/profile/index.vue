@@ -14,7 +14,7 @@
         type="info"
         :closable="false"
         show-icon
-        class="mb-4 max-w-[480px]"
+        class="!mb-4 max-w-[480px]"
       />
 
       <el-form
