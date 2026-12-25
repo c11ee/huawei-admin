@@ -158,6 +158,11 @@ const columnsConfig = ref<Column[]>([
     width: 180
   },
   {
+    field: "shop_id",
+    title: "店铺ID",
+    minWidth: 80
+  },
+  {
     field: "shop_name",
     title: "店铺名称",
     minWidth: 160,

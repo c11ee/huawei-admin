@@ -70,6 +70,11 @@
             :pagination="listParams"
             @pagination-change="handlePaginationChange"
           >
+            <!-- 店铺ID -->
+            <template #shop_id-default="{ row }">
+              {{ row.shop?.id || "-" }}
+            </template>
+
             <!-- 店铺名称 -->
             <template #shop_name-default="{ row }">
               {{ row.shop?.shop_name || "-" }}
@@ -147,6 +152,12 @@ const listParams = ref({
 
 /** 列配置 */
 const columnsConfig = ref<Column[]>([
+  {
+    field: "shop_id",
+    title: "店铺ID",
+    minWidth: 80,
+    slots: { default: "shop_id-default" }
+  },
   {
     field: "shop_name",
     title: "店铺名称",
